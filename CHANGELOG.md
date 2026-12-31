@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### 🚀 Features
+
+- Action: add a `push-url` input to push the commit-back to another remote, such as GitHub from a Gitea pull mirror
+
 ## [0.5.0] - 2026-02-27
 
 ### 🚀 Features

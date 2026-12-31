@@ -23,6 +23,10 @@ inputs:
     description: 'Commit updated frontmatter back to the repo'
     required: false
     default: 'true'
+  push-url:
+    description: 'Remote URL to push the commit-back to, when it differs from origin (e.g. a read-only Gitea pull mirror pushing to GitHub). Fetches and rebases onto it before pushing.'
+    required: false
+    default: ''
   working-directory:
     description: 'Directory containing remanso.json (defaults to repo root)'
     required: false
@@ -62,6 +66,8 @@ runs:
       if: inputs.commit-back == 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        PUSH_URL: ${{ inputs.push-url }}
       run: |
         git config user.name "$(git log -1 --format='%an')"
         git config user.email "$(git log -1 --format='%ae')"
@@ -70,5 +76,19 @@ runs:
           echo "No changes to commit"
         else
           git commit -m "chore: update remanso state [skip ci]"
-          git push
+          if [ -z "$PUSH_URL" ]; then
+            git push
+          else
+            BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+            push_to_url() {
+              git fetch --quiet "$PUSH_URL" "+$BRANCH:refs/remotes/push/target" &&
+                git rebase --quiet refs/remotes/push/target &&
+                git push --quiet "$PUSH_URL" "HEAD:$BRANCH"
+            }
+            if ! push_to_url; then
+              git rebase --abort 2>/dev/null || true
+              echo "Push to push-url rejected, retrying once"
+              push_to_url
+            fi
+          fi
         fi

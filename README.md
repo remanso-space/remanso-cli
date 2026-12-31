@@ -44,6 +44,33 @@ remanso inject
 
 [Full documentation](https://sequoia.pub)
 
+## Action
+
+The repo is also a composite action that runs `remanso sync`, `remanso publish`, then commits the updated frontmatter of `*.pub.md` files back.
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: remanso-space/remanso-cli@main
+  with:
+    identifier: ${{ secrets.ATP_IDENTIFIER }}
+    app-password: ${{ secrets.ATP_APP_PASSWORD }}
+    pds-url: ${{ vars.PDS_URL }}
+```
+
+Inputs: `identifier`, `app-password`, `pds-url`, `force`, `commit-back` (default `true`), `push-url` and `working-directory`.
+
+### Running from a pull mirror
+
+On Gitea Actions, the action is at `https://git.apoena.dev/remanso-space/remanso-cli@main`. When the notes repo there is a pull mirror of GitHub, `origin` is read-only, so set `push-url` to the writable remote:
+
+```yaml
+    push-url: https://x-access-token:${{ secrets.GH_NOTES_TOKEN }}@github.com/<owner>/notes.git
+```
+
+The commit-back then fetches that remote's branch, rebases onto it and pushes there, retrying once if the push is rejected. Its `[skip ci]` message keeps the next mirror sync from starting another run. Without `push-url`, it runs `git push` to `origin`.
+
 ## Local Development
 
 Make sure [Bun](https://bun.com) is installed
